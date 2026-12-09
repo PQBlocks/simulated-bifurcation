@@ -1,5 +1,8 @@
 # pqblocks-bifurcation
 
+[![PyPI version](https://img.shields.io/pypi/v/pqblocks-bifurcation.svg)](https://pypi.org/project/pqblocks-bifurcation/)
+[![Docs](https://img.shields.io/badge/docs-pqblocks.github.io-059669.svg)](https://pqblocks.github.io/packages/bifurcation/)
+
 Simulated Bifurcation solver for Ising and QUBO minimisation, in ballistic (bSB) and discrete (dSB) form.
 Use it to get fast approximate solutions to small and medium combinatorial problems (Max-Cut, Ising spin glasses, QUBO) on a CPU.
 Implements the algorithms of Goto et al., *Science Advances* 2019 and 2021. Quantum-inspired classical optimisation: **not cryptography, no security claim**.
@@ -82,3 +85,8 @@ This package does optimisation only. It handles no keys or secrets and provides 
 ## Part of PQBlocks
 
 [PQBlocks](https://github.com/PQBlocks) builds open, tested building blocks for the post-quantum transition. This package is one of its classical optimisation tools.
+
+## Package Links
+
+- Package Registry: [PyPI (`pqblocks-bifurcation`)](https://pypi.org/project/pqblocks-bifurcation/)
+- Documentation: [PQBlocks Docs](https://pqblocks.github.io/packages/bifurcation/)
