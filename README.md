@@ -67,6 +67,47 @@ print(spins, energy)                        # [1 1] -1.0
 
 Lower-level modules: `kernel` (Numba kernels), `reference` (pure NumPy reference) and `validation` (input checks).
 
+## Architecture
+
+```mermaid
+flowchart TD
+    IN["Ising Inputs (J, h, optional x_init, y_init)"] --> SAMP["SimulatedBifurcationSampler.sample_ising (dt, num_sweeps, mode, seed)"]
+    SAMP --> VAL["validation (validate_num_sweeps, validate_initial_conditions, validate_j_h)"]
+    VAL --> NORM["Symmetrize J_sym, zero diagonal, compute c0 via kernel._compute_c0"]
+    NORM --> INIT["kernel._initialize_xy (uniform in -0.1..0.1)"]
+    INIT --> MODE{"mode == 'bSB' or 'dSB'"}
+    MODE -->|"mode == 'bSB'"| BSB["kernel._simulate_bsb_kernel (op_x = x)"]
+    MODE -->|"mode == 'dSB'"| DSB["kernel._simulate_dsb_kernel (op_x = sign(x))"]
+    BSB --> WALL["Inelastic boundary walls (clamp |x| > 1.0, zero y)"]
+    DSB --> WALL
+    WALL --> OUT["Spins in {-1, +1} + _calculate_ising_energy (Classical Heuristic)"]
+    REF["reference.simulate_sb (pure NumPy parity path)"] -.->|"bit-identical reference"| SAMP
+```
+
+```mermaid
+sequenceDiagram
+    participant Caller as "Python Caller"
+    participant Sampler as "SimulatedBifurcationSampler"
+    participant Val as "validation"
+    participant Kernel as "kernel (Numba @njit)"
+
+    Caller->>Sampler: sample_ising(J, h, x_init, y_init)
+    Sampler->>Val: validate_num_sweeps(num_sweeps), validate_initial_conditions(x_init, y_init, N)
+    Sampler->>Sampler: symmetrize J_sym and zero diagonal
+    Sampler->>Val: validate_j_h(J_sym, h)
+    Sampler->>Kernel: _compute_c0(-J_sym)
+    Kernel-->>Sampler: c0 scaling constant
+    Sampler->>Kernel: simulate_sb_numba(J_sym, h, dt, c0, num_sweeps, x_init, y_init, mode, seed)
+    alt mode == "dSB"
+        Kernel->>Kernel: _simulate_dsb_kernel (symplectic Euler + sign(x) + walls)
+    else mode == "bSB"
+        Kernel->>Kernel: _simulate_bsb_kernel (symplectic Euler + x + walls)
+    end
+    Kernel-->>Sampler: x_final, y_final, spins
+    Sampler->>Sampler: _calculate_ising_energy(J_sym, h, spins)
+    Sampler-->>Caller: spins, energy
+```
+
 ## Limitations
 
 - **Heuristic:** there is no optimality guarantee. On the dense 8-spin benchmark instance it stops about 1 % above the optimum.
